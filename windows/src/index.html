@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none}
+svg{width:100%;height:100%;display:block}
+#cat,#tilt{transform-box:view-box;transform-origin:105px 158px}
+#tilt{transition:transform .2s}
+@keyframes breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.012)}}
+#zzz{display:none;animation:zz 2s ease-in-out infinite}
+.sleep #zzz{display:block}
+@keyframes zz{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(-6px);opacity:.5}}
+</style></head><body>
+<svg id="s" viewBox="0 0 200 200">
+ <g id="tilt"><image id="cat"/></g><image id="kb"/><image id="ms"/>
+ <g id="arms"></g><g id="fx"></g>
+ <text id="zzz" x="140" y="96" font-size="15" font-weight="700" fill="#8f86b8">z Z</text>
+</svg>
+<script src="skins.js"></script><script src="atlas_meta.js"></script><script src="atlas.js"></script>
+<script>
+const T=window.__TAURI__,inv=T.core.invoke,evt=T.event,NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id),svg=$('s');
+let cfg={size:180,cat:'a_black',kb:'white_orange',mouse:'white',fly:true,sleep:true,...JSON.parse(localStorage.getItem('cfg')||'{}')};
+if(cfg.cat==='black')cfg.cat='a_black';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const cache={};const load=s=>cache[s]||(cache[s]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(i);i.src=s}));
+let pose='idle',req=0,KB={x:44,y:150,w:132,h:46},MC=[25,172],rest={L:[70,160],R:[110,160]},pos,tgt,raf=0,fur='#111';
+const sh={L:[88,126],R:[122,126]},arm={};
+const CS=()=>SKINS.cats[cfg.cat]||SKINS.cats.black;
+async function setPose(p){const id=++req,sk=CS(),use=sk[p]?p:'idle',i=await load(sk[use]);if(id!==req)return;
+ const H={idle:100,happy:106,sleep:60}[use],w=H*i.naturalWidth/i.naturalHeight,c=$('cat');pose=p;
+ c.setAttribute('href',sk[use]);c.setAttribute('width',w);c.setAttribute('height',H);c.setAttribute('x',105-w/2);c.setAttribute('y',158-H);
+ $('arms').style.display=use==='idle'?'':'none';svg.classList.toggle('sleep',p==='sleep')}
+async function build(){
+ const ks=SKINS.kbs[cfg.kb]||SKINS.kbs.white_orange,ms=SKINS.mice[cfg.mouse]||SKINS.mice.white;
+ const [k,m]=await Promise.all([load(ks),load(ms)]);
+ const kw=132,kh=kw*k.naturalHeight/k.naturalWidth;KB={x:44,y:197-kh,w:kw,h:kh};
+ const kb=$('kb');kb.setAttribute('href',ks);kb.setAttribute('x',KB.x);kb.setAttribute('y',KB.y);kb.setAttribute('width',kw);kb.setAttribute('height',kh);
+ const mw=28,mh=mw*m.naturalHeight/m.naturalWidth,mo=$('ms');mo.setAttribute('href',ms);mo.setAttribute('x',8);mo.setAttribute('y',196-mh);mo.setAttribute('width',mw);mo.setAttribute('height',mh);MC=[8+mw/2,196-mh/2];
+ rest={L:[KB.x+KB.w/2-16,KB.y+KB.h*.3],R:[KB.x+KB.w/2+16,KB.y+KB.h*.3]};pos={L:[...rest.L],R:[...rest.R]};tgt={L:[...rest.L],R:[...rest.R]};
+ fur=CS().fur;const A=$('arms');A.innerHTML='';
+ for(const s of['L','R']){
+  const o=el('line',{x1:sh[s][0],y1:sh[s][1],stroke:'rgba(0,0,0,.28)','stroke-width':15.5,'stroke-linecap':'round'},A);
+  const f=el('line',{x1:sh[s][0],y1:sh[s][1],stroke:fur,'stroke-width':12,'stroke-linecap':'round'},A);
+  const g=el('g',{},A);el('circle',{r:9.5,fill:fur,stroke:'rgba(0,0,0,.28)','stroke-width':1.5},g);
+  el('path',{d:'M-3 2v4M0 3v4M3 2v4',stroke:'rgba(0,0,0,.25)','stroke-width':1,'stroke-linecap':'round'},g);arm[s]={o,f,g};draw(s)}
+ await setPose('idle')}
+function draw(s){const[x,y]=pos[s],a=arm[s];for(const l of[a.o,a.f]){l.setAttribute('x2',x);l.setAttribute('y2',y)}a.g.setAttribute('transform',`translate(${x},${y})`)}
+function tick(){let m=false;for(const s of['L','R']){const p=pos[s],t=tgt[s];p[0]+=(t[0]-p[0])*.5;p[1]+=(t[1]-p[1])*.5;
+ if(Math.abs(t[0]-p[0])+Math.abs(t[1]-p[1])>.15)m=true;else{p[0]=t[0];p[1]=t[1]}draw(s)}raf=m?requestAnimationFrame(tick):0}
+const go=(s,x,y)=>{tgt[s]=[x,y];if(!raf)raf=requestAnimationFrame(tick)};
+const keyPos=(i,r)=>[KB.x+KB.w*(.08+.84*(i+.5)/12),KB.y+KB.h*(.2+.5*(r+.5)/3)];
+let idleT,petT,mouseT,mouseOn=false,hearts=0;const pt={},rt={};
+function wake(){if(pose==='sleep')setPose('idle');clearTimeout(idleT);if(cfg.sleep)idleT=setTimeout(()=>setPose('sleep'),30000)}
+function bob(){$('cat').animate([{transform:'scaleY(1)'},{transform:'scale(1.02,.96)'},{transform:'scaleY(1)'}],{duration:130})}
+function fly(ch,x,y){const g=el('g',{},$('fx'));el('rect',{x:-6,y:-11,width:12,height:12,rx:3,fill:'#fff',stroke:'#bbb'},g);
+ const t=el('text',{y:-2,'font-size':9,'font-weight':700,'text-anchor':'middle',fill:'#333'},g);t.textContent=ch;const dx=(Math.random()-.5)*40;
+ g.animate([{transform:`translate(${x}px,${y-4}px) rotate(0deg)`,opacity:1},{transform:`translate(${x+dx}px,${y-56}px) rotate(${dx*2}deg)`,opacity:0}],{duration:650,easing:'ease-out'}).onfinish=()=>g.remove()}
+function heart(){if(hearts>5)return;hearts++;const x=80+Math.random()*50,t=el('text',{x,y:70,'font-size':14,fill:'#ff6f95'},$('fx'));t.textContent='♥';
+ t.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-30px)',opacity:0}],{duration:900}).onfinish=()=>{t.remove();hearts--}}
+function typeKey(label,right){wake();bob();
+ let h=0;for(const c of label)h=(h*31+c.charCodeAt(0))>>>0;
+ const idx=right?6+h%6:h%6,row=(h>>4)%3,s=right?'R':'L',[x,y]=keyPos(idx,row);
+ if(s=='L'){mouseOn=false;clearTimeout(mouseT)}
+ go(s,x,y+2);const g=el('rect',{x:x-4.5,y:y-3,width:9,height:6,rx:2,fill:'#fff'},$('fx'));g.animate([{opacity:.8},{opacity:0}],{duration:220}).onfinish=()=>g.remove();
+ if(cfg.fly)fly(label.length==1?label:'✦',x,y-4);
+ clearTimeout(pt[s]);pt[s]=setTimeout(()=>go(s,x,y-4),80);clearTimeout(rt[s]);rt[s]=setTimeout(()=>go(s,...rest[s]),600)}
+function mouse(nx,ny){wake();const cx=Math.max(-1,Math.min(1,(nx-.5)*2)),cy=Math.max(-1,Math.min(1,(ny-.5)*2));
+ $('tilt').style.transform=`rotate(${cx*2}deg)`;
+ mouseOn=true;go('L',MC[0]+cx*3,MC[1]+cy*3);clearTimeout(mouseT);mouseT=setTimeout(()=>{mouseOn=false;go('L',...rest.L)},1500);
+ const head=nx>.3&&nx<.7&&ny>.25&&ny<.52,body=nx>.25&&nx<.75&&ny>=.52&&ny<.82,tail=nx>=.72&&nx<.95&&ny>.55&&ny<.85;
+ if(head||body||tail){clearTimeout(idleT);if(pose!=='happy')setPose('happy');heart();if(tail)$('cat').animate([{transform:'rotate(-3deg)'},{transform:'rotate(3deg)'},{transform:'rotate(0)'}],{duration:300});
+  clearTimeout(petT);petT=setTimeout(()=>{setPose('idle');wake()},1100)}}
+function click(){wake();if(mouseOn){go('L',pos.L[0],pos.L[1]+2);setTimeout(()=>go('L',tgt.L[0],tgt.L[1]-2),90)}}
+svg.addEventListener('mousedown',e=>{if(e.button===0)inv('drag_cat')});
+svg.addEventListener('contextmenu',e=>{e.preventDefault();inv('open_settings')});
+window.addEventListener('wheel',e=>{cfg.size=Math.round(Math.max(50,Math.min(500,cfg.size*(e.deltaY<0?1.08:.92))));inv('set_size',{size:cfg.size});localStorage.setItem('cfg',JSON.stringify(cfg));evt.emit('cfg',cfg)});
+evt.listen('key',e=>typeKey(e.payload.key,e.payload.right));
+evt.listen('mouse',e=>mouse(e.payload.nx,e.payload.ny));
+evt.listen('click',click);
+evt.listen('cfg',e=>{const old=JSON.stringify([cfg.cat,cfg.kb,cfg.mouse]);cfg=e.payload;if(JSON.stringify([cfg.cat,cfg.kb,cfg.mouse])!==old)build();wake()});
+const OLD={typeKey,mouse,click,build},AT=AtlasEngine({svg,el,fx:$('fx'),fly,heart,cfg:()=>cfg}),oldEls=['tilt','kb','ms','arms','zzz'];
+const useAtlas=()=>String(cfg.cat).startsWith('a_');
+typeKey=(l,r)=>useAtlas()?AT.typeKey(l,r):OLD.typeKey(l,r);
+mouse=(x,y)=>useAtlas()?AT.mouse(x,y):OLD.mouse(x,y);
+click=()=>useAtlas()?AT.click():OLD.click();
+build=async()=>{if(useAtlas()){oldEls.forEach(i=>$(i).style.display='none');AT.start((SKINS.acats[cfg.cat]||SKINS.acats.a_black).sheet)}else{oldEls.forEach(i=>$(i).style.display='');AT.stop();await OLD.build()}};
+build().then(()=>{if(!useAtlas())wake()});inv('set_size',{size:cfg.size});
+</script></body></html>

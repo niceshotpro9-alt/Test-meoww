@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><title>MeoChill</title>
+<style>
+body{margin:0;padding:16px 18px;font:15px/1.4 "Segoe UI",sans-serif;background:#fdf6ff;color:#3a2f4a}
+h1{font-size:22px;margin:0 0 4px}small{color:#7d6f93}
+.c{background:#fff;border-radius:14px;padding:12px 14px;margin:10px 0;box-shadow:0 2px 8px #6d4fa81a}
+.c b{display:block;margin:0 0 8px}
+button{font:inherit;border:0;border-radius:10px;padding:9px 12px;margin:3px 3px 3px 0;cursor:pointer;background:#efe4ff;color:#3a2f4a}
+button:hover{background:#e2d0ff}button.on{background:#8a6cff;color:#fff}
+.big{width:100%;padding:12px;font-weight:600}.red{background:#ffdede;color:#a32}.red:hover{background:#ffc4c4}
+.th{background:#f6f0ff;padding:4px;border-radius:12px;border:3px solid transparent;margin:2px;vertical-align:middle}
+.th.on{border-color:#8a6cff;background:#fff}.th img{display:block}
+input[type=range]{width:100%}
+</style></head><body>
+<h1>🐱 MeoChill</h1><small>Kéo mèo bằng chuột trái · Lăn chuột trên mèo để to/nhỏ · Chuột phải trên mèo để mở lại bảng này</small>
+<div class="c"><b>Kích thước: <span id="sv"></span>px</b><input id="size" type="range" min="50" max="500"></div>
+<div class="c"><b>Vị trí</b>
+ <button id="center">Đưa mèo về giữa màn hình</button><button id="show">Ẩn mèo</button>
+ <button id="lock" class="big" style="margin-top:6px"></button><small id="lt"></small></div>
+<div class="c"><b>Chọn mèo ★ chuyển động đầy đủ</b><div id="acats"></div><b style="margin-top:8px">Mèo xù (kiểu cũ, ít chuyển động)</b><div id="cats"></div><b style="margin-top:8px">Bàn phím <small>(chỉ cho mèo xù; mèo ★ có sẵn bàn phím riêng)</small></b><div id="kbs"></div><b style="margin-top:8px">Chuột</b><div id="mice"></div>
+ <button id="fly"></button><button id="sleep"></button></div>
+<button class="big red" id="quit">Thoát hoàn toàn</button>
+<script src="skins.js"></script><script src="atlas_meta.js"></script>
+<script>
+const T=window.__TAURI__,inv=T.core.invoke,evt=T.event,$=id=>document.getElementById(id);
+let cfg={size:180,cat:'a_black',kb:'white_orange',mouse:'white',fly:true,sleep:true,...JSON.parse(localStorage.getItem('cfg')||'{}')};
+if(cfg.cat==='black')cfg.cat='a_black';
+let locked=false,shown=true;
+const save=()=>{localStorage.setItem('cfg',JSON.stringify(cfg));evt.emit('cfg',cfg)};
+function mk(box,list,key,h,w){for(const k in list){const b=document.createElement('button');b.className='th';b.dataset.v=k;
+ const src=typeof list[k]==='string'?list[k]:list[k].idle;b.innerHTML=`<img src="${src}" style="height:${h}px;width:${w||'auto'};object-fit:contain">`;
+ b.onclick=()=>{cfg[key]=k;save();ui()};$(box).appendChild(b)}}
+for(const k in SKINS.acats){const a=SKINS.acats[k],[w,h,ax,sx,sy]=ATLAS_META.idle[0],b=document.createElement('button');b.className='th';b.dataset.v=k;b.title=a.n;
+ b.innerHTML=`<div style="width:${w*.55}px;height:${h*.55}px;overflow:hidden"><div style="width:${w}px;height:${h}px;background:url(${a.sheet}) -${sx}px -${sy}px;transform:scale(.55);transform-origin:0 0"></div></div>`;
+ b.onclick=()=>{cfg.cat=k;save();ui()};$('acats').appendChild(b)}
+mk('cats',SKINS.cats,'cat',58);mk('kbs',SKINS.kbs,'kb',34,'88px');mk('mice',SKINS.mice,'mouse',34,'40px');
+function ui(){$('size').value=cfg.size;$('sv').textContent=cfg.size;
+ for(const [box,key] of [['acats','cat'],['cats','cat'],['kbs','kb'],['mice','mouse']])document.querySelectorAll('#'+box+' .th').forEach(b=>b.classList.toggle('on',b.dataset.v==cfg[key]));
+ $('fly').textContent='Phím bay lên: '+(cfg.fly?'BẬT':'TẮT');$('sleep').textContent='Ngủ gật: '+(cfg.sleep?'BẬT':'TẮT');
+ $('lock').classList.toggle('on',!locked);
+ $('lock').textContent=locked?'🔓 MỞ KHÓA (để kéo / chỉnh mèo)':'📌 CHỐT VỊ TRÍ (mèo không bị đụng nữa)';
+ $('lt').textContent=locked?'Đang khóa: chuột xuyên qua mèo. Mở khóa ở đây hoặc chuột phải icon mèo ở khay hệ thống (góc phải thanh tác vụ, có thể nằm trong mũi tên ^).':'';
+ $('show').textContent=shown?'Ẩn mèo':'Hiện mèo';}
+$('size').oninput=e=>{cfg.size=+e.target.value;inv('set_size',{size:cfg.size});save();ui()};
+$('center').onclick=()=>inv('center_cat');
+$('show').onclick=()=>{shown=!shown;inv('show_cat',{v:shown});ui()};
+$('lock').onclick=()=>{locked=!locked;inv('set_lock',{v:locked});ui()};
+$('fly').onclick=()=>{cfg.fly=!cfg.fly;save();ui()};$('sleep').onclick=()=>{cfg.sleep=!cfg.sleep;save();ui()};
+$('quit').onclick=()=>inv('quit_app');
+evt.listen('cfg',e=>{cfg=e.payload;ui()});evt.listen('lock',e=>{locked=e.payload;ui()});
+ui();
+</script></body></html>

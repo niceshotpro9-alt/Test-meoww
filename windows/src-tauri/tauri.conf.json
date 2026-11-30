@@ -1,0 +1,8 @@
+{"productName":"MeoChill","version":"0.4.0","identifier":"com.meochill.app",
+"build":{"frontendDist":"../src"},
+"app":{"withGlobalTauri":true,
+"windows":[
+{"label":"main","title":"MeoChill","url":"index.html","x":80,"y":80,"width":180,"height":180,"minWidth":50,"minHeight":50,"transparent":true,"decorations":false,"alwaysOnTop":true,"skipTaskbar":true,"resizable":false,"shadow":false},
+{"label":"settings","title":"MeoChill - Cài đặt","url":"settings.html","width":400,"height":700,"center":true,"resizable":false,"decorations":true,"skipTaskbar":false}],
+"security":{"csp":"default-src 'self'; style-src 'self' 'unsafe-inline'"}},
+"bundle":{"active":true,"targets":["nsis"],"icon":["icons/icon.ico","icons/32x32.png"]}}
